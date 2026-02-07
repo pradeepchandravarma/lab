@@ -1,0 +1,22 @@
+[project]
+name = "nanopore"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "altair>=4.2,<5",
+    "datetime>=6.0",
+    "dotenv>=0.9.9",
+    "faiss-cpu>=1.13.2",
+    "matplotlib>=3.10.8",
+    "mysql>=0.0.3",
+    "mysql-connector-python<9",
+    "openai>=2.17.0",
+    "pandas>=3.0.0",
+    "pydentic>=0.0.1.dev3",
+    "pypdf>=6.6.2",
+    "streamlit>=1.19.0",
+    "tiktoken>=0.12.0",
+    "typing>=3.10.0.0",
+]
