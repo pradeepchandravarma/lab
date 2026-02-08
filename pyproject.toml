@@ -6,6 +6,10 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "altair>=4.2,<5",
+    "azure-cosmos>=4.14.6",
+    "azure-identity>=1.25.1",
+    "azure-keyvault-secrets>=4.10.0",
+    "azure-search-documents>=11.6.0",
     "datetime>=6.0",
     "dotenv>=0.9.9",
     "faiss-cpu>=1.13.2",

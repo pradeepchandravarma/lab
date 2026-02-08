@@ -1,39 +1,40 @@
-import faiss
-import pickle
-import numpy as np
 from openai import OpenAI
-from dotenv import load_dotenv
-load_dotenv()
+from azure.search.documents import SearchClient
+from azure.core.credentials import AzureKeyCredential
+import os
+
+# ---- Read from environment (already loaded by orchestrator) ----
+AZURE_SEARCH_ENDPOINT = os.environ["AZURE_SEARCH_ENDPOINT"]
+AZURE_SEARCH_KEY = os.environ["AZURE_SEARCH_KEY"]
+AZURE_SEARCH_INDEX = "nanopore-doc-index"
 
 client = OpenAI()
 
-INDEX_PATH = "rag_store/index.faiss"
-META_PATH = "rag_store/meta.pkl"
+search_client = SearchClient(
+    endpoint=AZURE_SEARCH_ENDPOINT,
+    index_name=AZURE_SEARCH_INDEX,
+    credential=AzureKeyCredential(AZURE_SEARCH_KEY),
+)
 
 class RAGQueryAgent:
-    def __init__(self, k=4):
+    def __init__(self, k: int = 5):
         self.k = k
-        self.index = faiss.read_index(INDEX_PATH)
 
-        with open(META_PATH, "rb") as f:
-            store = pickle.load(f)
-
-        self.texts = store["texts"]
-        self.meta = store["meta"]
-
-    def embed_query(self, query):
-        resp = client.embeddings.create(
-            model="text-embedding-3-small",
-            input=[query]
+    def run(self, question: str) -> str:
+        # 1️⃣ Retrieve from Azure AI Search (HYBRID)
+        results = search_client.search(
+            search_text=question,
+            top=self.k
         )
-        return np.array(resp.data[0].embedding, dtype="float32").reshape(1, -1)
 
-    def run(self, question):
-        q_emb = self.embed_query(question)
-        _, idxs = self.index.search(q_emb, self.k)
+        chunks = [r["content"] for r in results if "content" in r]
 
-        context = "\n\n".join(self.texts[i] for i in idxs[0])
+        if not chunks:
+            return "Not found in documents."
 
+        context = "\n\n".join(chunks)
+
+        # 2️⃣ Grounded prompt
         prompt = f"""
 You are a scientific assistant.
 Answer ONLY using the context below.

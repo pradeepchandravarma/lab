@@ -1,9 +1,6 @@
 import json
 from openai import OpenAI
 from schemas import ExperimentInsert
-from dotenv import load_dotenv
-
-load_dotenv()
 
 client = OpenAI()
 
@@ -24,16 +21,16 @@ class IngestionAgent:
     def run(self, user_input: str) -> ExperimentInsert:
         user_input = user_input.strip()
 
-        # ---- 1️⃣ ALWAYS try JSON first ----
+        # 1️⃣ JSON-first
         try:
             data = json.loads(user_input)
             return ExperimentInsert(**data)
         except json.JSONDecodeError:
-            pass  # Not JSON → fall back to LLM
+            pass
         except Exception as e:
             raise ValueError(f"Invalid JSON payload: {e}")
 
-        # ---- 2️⃣ LLM fallback ----
+        # 2️⃣ LLM fallback
         response = client.chat.completions.create(
             model="gpt-4o-mini",
             temperature=0,
@@ -44,15 +41,10 @@ class IngestionAgent:
         )
 
         content = response.choices[0].message.content
-
         if not content:
-            raise RuntimeError(
-                "LLM returned empty output. "
-                "Check OPENAI_API_KEY and model name."
-            )
+            raise RuntimeError("LLM returned empty output")
 
         try:
-            data = json.loads(content)
-            return ExperimentInsert(**data)
+            return ExperimentInsert(**json.loads(content))
         except Exception as e:
             raise ValueError(f"LLM output was not valid JSON: {e}")
